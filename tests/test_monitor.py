@@ -34,7 +34,8 @@ def make_message(msg_id, text, sender, chat_id=-100500, out=False):
 def make_monitor(tmp_path, dry_run=False, **reply):
     cfg = {**DEFAULTS, "dry_run": dry_run,
            "reply": {**DEFAULTS["reply"], "to_buyer": "Привет, {name}! Продаю.",
-                     "to_seller": "Привет, {name}! Куплю.", "delay_seconds": [0, 0], **reply}}
+                     "to_seller": "Привет, {name}! Куплю.", "delay_seconds": [0, 0],
+                     "min_interval_minutes": 0, **reply}}
     client = FakeClient()
     return Monitor(client, cfg, Store(tmp_path / "state.db"), Matcher()), client
 
@@ -120,3 +121,24 @@ def test_irrelevant_own_and_unclear_messages(tmp_path):
     run(scenario())
     assert len(client.sent) == 1                      # только уведомление о третьем
     assert "не отвечаю" in client.sent[0][1]
+
+
+def test_min_interval_between_different_people(tmp_path, monkeypatch):
+    monitor, client = make_monitor(tmp_path, min_interval_minutes=20)
+    ivan, olga = User(id=1, first_name="Иван"), User(id=2, first_name="Ольга")
+    sleeps = []
+
+    async def fake_sleep(seconds):
+        sleeps.append(seconds)
+
+    monkeypatch.setattr("monitor.asyncio.sleep", fake_sleep)
+
+    async def scenario():
+        await monitor.handle(make_message(10, "Куплю iPhone Duo", ivan))
+        await monitor.handle(make_message(11, "Продам iPhone Duo", olga))
+        await drain(monitor)
+
+    run(scenario())
+    long_waits = [s for s in sleeps if s > 60]
+    assert len(long_waits) == 1                       # первому сразу, второму — после паузы
+    assert 19 * 60 < long_waits[0] <= 20 * 60

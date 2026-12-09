@@ -48,7 +48,8 @@ DEFAULTS: dict[str, Any] = {
         "to_buyer": "",
         "to_seller": "",
         "delay_seconds": [20, 90],
-        "max_per_hour": 10,
+        "min_interval_minutes": 20,
+        "max_per_hour": 3,
         "cooldown_days": 7,
     },
 }
@@ -98,6 +99,9 @@ class Store:
 
     def sent_count_since(self, since: float) -> int:
         return self.db.execute("SELECT COUNT(*) FROM sent WHERE ts >= ?", (since,)).fetchone()[0]
+
+    def last_sent_ts(self) -> float:
+        return self.db.execute("SELECT MAX(ts) FROM sent").fetchone()[0] or 0.0
 
     def record_sent(self, user_id: int) -> None:
         self.db.execute("INSERT INTO sent VALUES (?, ?)", (user_id, time.time()))
@@ -227,6 +231,12 @@ class Monitor:
             await asyncio.sleep(300)
         low, high = self.reply_cfg["delay_seconds"]
         await asyncio.sleep(random.uniform(low, high))
+        # Между сообщениями разным людям — не меньше заданного интервала.
+        # Отсчёт идёт от последней отправки и переживает перезапуск скрипта.
+        wait = self.store.last_sent_ts() + self.reply_cfg["min_interval_minutes"] * 60 - time.time()
+        if wait > 0:
+            log.info("Следующий ответ (%s) отправлю через %d мин", display_name(sender), wait // 60 + 1)
+            await asyncio.sleep(wait)
 
         for attempt in (1, 2):
             try:
