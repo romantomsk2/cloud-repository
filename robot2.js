@@ -286,3 +286,11 @@ setInterval(function(){try{var el=document.getElementById('slides');if(!el)retur
 'body.icC .cwrap.fl::after{background:linear-gradient(90deg,transparent,#efe7d9 85%)!important}body.icC .cwrap.fl::before{color:#8c6727!important}'+
 'body.icB .cwrap.fl::after{background:linear-gradient(90deg,transparent,#1d1d1f 85%)!important}';
 document.head.appendChild(s)})();
+;/* === подарок: красный с переливом, ниже — чтобы была видна экономия === */
+(function(){var s=document.createElement('style');s.textContent=
+'.gift1{bottom:-58px!important;right:-20px!important;background:linear-gradient(115deg,#7a0f14 0%,#c8161e 35%,#ff3b30 48%,#c8161e 60%,#6e0c11 100%)!important;background-size:260% 100%!important;'+
+'box-shadow:0 0 0 1.5px #b8893d,0 0 0 3px #3a0507,0 0 0 4px #e9c67a,inset 0 1px 0 #ffffff55,inset 0 -3px 6px #0007,0 14px 26px -8px #000d,0 0 26px -2px #ff3b3099!important;'+
+'animation:gwig2 1.8s ease-in-out infinite,gshine 3.2s linear infinite!important}'+
+'.gift1 small{color:#ffe7c2!important}.gift1 em{background:linear-gradient(145deg,#fff8e6,#ffe08a 55%,#f0b84a)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}'+
+'@keyframes gshine{0%{background-position:120% 0}100%{background-position:-120% 0}}';
+document.head.appendChild(s)})();
